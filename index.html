@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AddMe</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --background: #f8fafc;
+            --text: #1e293b;
+        }
+        body { font-family: system-ui, sans-serif; background: var(--background); padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .container { width: 100%; max-width: 600px; }
+        h1 { text-align: center; color: var(--primary); }
+        
+        .task-list { display: flex; flex-direction: column; gap: 8px; margin-top: 20px; }
+        .task-card { 
+            background: white; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0;
+            display: flex; align-items: center; gap: 10px; font-size: 0.9rem; cursor: pointer;
+        }
+        .status { font-weight: bold; min-width: 80px; font-size: 0.75rem; text-transform: uppercase; }
+        .desc { flex-grow: 1; }
+        .meta { color: #64748b; font-size: 0.75rem; white-space: nowrap; }
+        
+        .fab-container { position: fixed; bottom: 30px; }
+        .fab-btn { background: var(--primary); color: white; border: none; width: 60px; height: 60px; border-radius: 50%; font-size: 30px; cursor: pointer; }
+        .input-modal { position: fixed; bottom: 100px; width: 90%; max-width: 500px; background: white; padding: 15px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); display: none; }
+        .input-modal.show { display: block; }
+        input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>AddMe</h1>
+    <div id="taskList" class="task-list"></div>
+</div>
+
+<div class="input-modal" id="inputModal">
+    <input type="text" id="taskInput" placeholder="Tarea #Prov @Sec 10/6 https://link.com">
+</div>
+
+<div class="fab-container"><button class="fab-btn" id="fabBtn">+</button></div>
+
+<script>
+    let tareas = JSON.parse(localStorage.getItem('addme_tareas')) || [];
+
+    function guardar() {
+        localStorage.setItem('addme_tareas', JSON.stringify(tareas));
+        renderizar();
+    }
+
+    function renderizar() {
+        const list = document.getElementById('taskList');
+        list.innerHTML = tareas.map((t, index) => `
+            <div class="task-card" onclick="cambiarEstado(${index})">
+                <span class="status">[${t.estado}]</span>
+                <span class="desc">${t.descripcion.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank">$1</a>')}</span>
+                <span class="meta">${t.proveedor ? '#'+t.proveedor : ''} ${t.seccion ? '@'+t.seccion : ''} ${t.fechaLimite || ''}</span>
+            </div>
+        `).join('');
+    }
+
+    function cambiarEstado(index) {
+        const estados = ['Pendiente', 'Progreso', 'Completada'];
+        let actual = estados.indexOf(tareas[index].estado);
+        tareas[index].estado = estados[(actual + 1) % 3];
+        guardar();
+    }
+
+    document.getElementById('fabBtn').onclick = () => document.getElementById('inputModal').classList.toggle('show');
+
+    document.getElementById('taskInput').onkeypress = (e) => {
+        if (e.key === 'Enter') {
+            const val = e.target.value;
+            const nueva = {
+                descripcion: val.replace(/#\w+|@\w+|\b\d{1,2}\/\d{1,2}\b/g, '').trim(),
+                proveedor: (val.match(/#(\w+)/) || [])[1] || '',
+                seccion: (val.match(/@(\w+)/) || [])[1] || '',
+                fechaLimite: (val.match(/\b(\d{1,2})\/(\d{1,2})\b/)) ? `${val.match(/\b(\d{1,2})\/(\d{1,2})\b/)[1].padStart(2,'0')}/${val.match(/\b(\d{1,2})\/(\d{1,2})\b/)[2].padStart(2,'0')}/2026` : '',
+                estado: 'Pendiente'
+            };
+            tareas.push(nueva);
+            e.target.value = '';
+            document.getElementById('inputModal').classList.remove('show');
+            guardar();
+        }
+    };
+
+    renderizar();
+</script>
+</body>
+</html>
